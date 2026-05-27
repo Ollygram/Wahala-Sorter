@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Wahala Sorter</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg: #f6efe7;
+        --bg2: #f2e3d5;
+        --card: #fffaf5;
+        --text: #2b2118;
+        --muted: #7b6a58;
+
+        --now: #e76f51;
+        --soon: #f4a261;
+        --later: #2a9d8f;
+
+        --border: #eadfd3;
+        --shadow: 0 10px 30px rgba(43, 33, 24, 0.08);
+      }
+
+      body {
+        font-family: "Outfit", sans-serif;
+        background:
+          radial-gradient(circle at top left, #ffe0cc 0%, transparent 30%),
+          radial-gradient(circle at bottom right, #f6d5c9 0%, transparent 30%),
+          linear-gradient(180deg, var(--bg), var(--bg2));
+
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .app {
+        padding: 2rem;
+      }
+
+      /* HEADER */
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+      }
+
+      header h1 {
+        font-size: clamp(2rem, 5vw, 4rem);
+        font-weight: 700;
+      }
+
+      header p {
+        color: var(--muted);
+        margin-top: 0.4rem;
+      }
+
+      .form {
+        display: flex;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+      }
+
+      input,
+      select {
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: white;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      input {
+        width: 260px;
+      }
+
+      button {
+        border: none;
+        background: linear-gradient(135deg, #7c3aed, #a855f7);
+        color: white;
+        padding: 0.9rem 1.2rem;
+        border-radius: 14px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      /* BOARD */
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.2rem;
+      }
+
+      .column {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        overflow: hidden;
+        min-height: 500px;
+        box-shadow: var(--shadow);
+      }
+
+      .column.now {
+        border-top: 6px solid var(--now);
+      }
+
+      .column.soon {
+        border-top: 6px solid var(--soon);
+      }
+
+      .column.later {
+        border-top: 6px solid var(--later);
+      }
+
+      .column-header {
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .column-header h2 {
+        font-size: 1rem;
+      }
+
+      .count {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .tasks {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      /* TASK */
+
+      .task {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 1rem;
+        cursor: grab;
+        transition: 0.2s;
+      }
+
+      .task:hover {
+        transform: translateY(-2px);
+      }
+
+      .task h3 {
+        font-size: 1rem;
+        line-height: 1.5;
+        margin-bottom: 0.8rem;
+      }
+
+      .task-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .badge {
+        padding: 0.3rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .badge.now {
+        background: #fee2e2;
+        color: #dc2626;
+      }
+
+      .badge.soon {
+        background: #fef3c7;
+        color: #d97706;
+      }
+
+      .badge.later {
+        background: #d1fae5;
+        color: #059669;
+      }
+
+      .delete {
+        background: none;
+        color: #ef4444;
+        padding: 0;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 3rem 1rem;
+      }
+
+      /* MOBILE */
+
+      @media (max-width: 900px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+
+        input {
+          width: 100%;
+        }
+
+        .app {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useRef } = React;
+
+      const columns = ["now", "soon", "later"];
+
+      const starter = [
+        {
+          id: 1,
+          text: "Sort out NEPA wahala",
+          column: "now",
+        },
+        {
+          id: 2,
+          text: "Reply client proposal",
+          column: "soon",
+        },
+        {
+          id: 3,
+          text: "Plan weekend market run",
+          column: "later",
+        },
+      ];
+
+      function Task({ task, remove, dragStart, dragEnd }) {
+        return (
+          <div
+            className="task"
+            draggable
+            onDragStart={() => dragStart(task.id)}
+            onDragEnd={dragEnd}
+          >
+            <h3>{task.text}</h3>
+
+            <div className="task-footer">
+              <span className={`badge ${task.column}`}>{task.column}</span>
+
+              <button className="delete" onClick={() => remove(task.id)}>
+                Delete
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [tasks, setTasks] = useState(starter);
+
+        const [text, setText] = useState("");
+
+        const [selected, setSelected] = useState("now");
+
+        const dragged = useRef(null);
+
+        function addTask() {
+          if (!text.trim()) return;
+
+          setTasks([
+            ...tasks,
+            {
+              id: Date.now(),
+              text: text.trim(),
+              column: selected,
+            },
+          ]);
+
+          setText("");
+        }
+
+        function removeTask(id) {
+          setTasks(tasks.filter((task) => task.id !== id));
+        }
+
+        function dropTask(column) {
+          setTasks(
+            tasks.map((task) =>
+              task.id === dragged.current ? { ...task, column } : task,
+            ),
+          );
+        }
+
+        return (
+          <div className="app">
+            <header>
+              <div>
+                <h1>Wahala Sorter</h1>
+                <p>Sort your stress. Win your day.</p>
+              </div>
+
+              <div className="form">
+                <input
+                  placeholder="What's the wahala?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addTask()}
+                />
+
+                <select
+                  value={selected}
+                  onChange={(e) => setSelected(e.target.value)}
+                >
+                  {columns.map((column) => (
+                    <option key={column}>{column}</option>
+                  ))}
+                </select>
+
+                <button onClick={addTask}>Add Task</button>
+              </div>
+            </header>
+
+            <main className="board">
+              {columns.map((column) => {
+                const filtered = tasks.filter((task) => task.column === column);
+
+                return (
+                  <div
+                    key={column}
+                    className={`column ${column}`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => dropTask(column)}
+                  >
+                    <div className="column-header">
+                      <h2>{column}</h2>
+                      <span className="count">{filtered.length}</span>
+                    </div>
+
+                    <div className="tasks">
+                      {filtered.length === 0 ? (
+                        <div className="empty">No tasks</div>
+                      ) : (
+                        filtered.map((task) => (
+                          <Task
+                            key={task.id}
+                            task={task}
+                            remove={removeTask}
+                            dragStart={(id) => (dragged.current = id)}
+                            dragEnd={() => (dragged.current = null)}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </main>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
